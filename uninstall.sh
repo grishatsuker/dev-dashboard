@@ -6,6 +6,6 @@ for L in dev-dashboard.app dev-dashboard.server; do
   rm -f "$HOME/Library/LaunchAgents/$L.plist"
 done
 pkill -f "$APP/Contents/MacOS/dev-dashboard-app"
-[ "$(plutil -extract CFBundleIdentifier raw "$APP/Contents/Info.plist" 2>/dev/null)" = dev-dashboard.app ] && rm -rf "$APP"
+[ "$(plutil -extract CFBundleIdentifier raw "$APP/Contents/Info.plist" 2>/dev/null)" = io.github.dev-dashboard ] && rm -rf "$APP"
 rm -rf "$HOME/.local/share/dev-dashboard" "$HOME/.local/state/dev-dashboard"
 echo "Removed. Your config is still in ~/.config/dev-dashboard."

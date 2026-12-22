@@ -21,7 +21,7 @@ You need macOS, Delta, [Rust](https://rustup.rs), and [`gh`](https://cli.github.
 macOS asks for two permissions:
 
 - **Accessibility** lets the app make the Delta window narrower, so that the panel fits beside it. Without it, the panel covers part of Delta.
-- **Notifications** are for news on your PRs.
+- **Notifications** are for news on your PRs. macOS asks in a banner that goes away soon. If you miss it, allow Dev Dashboard in System Settings > Notifications.
 
 An update of the button app can make macOS ask for Accessibility again, because the app has no developer signature.
 `./install.sh server` updates only the server and does not cause this. `./uninstall.sh` removes everything except your config.

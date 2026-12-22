@@ -16,7 +16,7 @@ command -v gh >/dev/null && gh auth status >/dev/null 2>&1 || echo "Note: for pu
 command -v ttyd >/dev/null || echo "Note: a plugin that opens terminals needs ttyd: brew install ttyd"
 
 HERE="$HOME/.local/share/dev-dashboard"; AGENTS="$HOME/Library/LaunchAgents"; ME="gui/$(id -u)"
-APP="/Applications/Dev Dashboard.app"; BUNDLE=dev-dashboard.app
+APP="/Applications/Dev Dashboard.app"; BUNDLE=io.github.dev-dashboard
 mkdir -p "$HERE" "$AGENTS"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 
@@ -64,8 +64,9 @@ if [ "$WHAT" != server ]; then
   [ ! -d "$APP" ] || mv "$APP" "$T/old.app"
   mv "$T/new.app" "$APP"
   /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP"
-  # Start it with "open": macOS allows notifications only for an app that starts this way.
+  # Start it with "open", so that macOS treats it as an app and not as a part of launchd.
   agent dev-dashboard.app AbandonProcessGroup /usr/bin/open -W -a "$APP" --stderr "$HERE/app.log" --args com.zed-industries.delta "http://127.0.0.1:$PORT/"
   echo "Now allow \"Dev Dashboard\" in System Settings > Privacy & Security > Accessibility, so that the panel can sit beside Delta."
+  echo "If macOS shows a banner about notifications, click Allow."
 fi
 echo "Installed. Open Delta and click the button on its right edge, or press Ctrl+Option+D. In a browser: http://127.0.0.1:$PORT/"

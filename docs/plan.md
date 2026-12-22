@@ -21,4 +21,4 @@ Goal: move each feature of Dev Dashboard into a compiled-in plugin. Spec: `docs/
 - [x] 2. Public plugins: `delta-threads`, `new-thread`, `github`, `pr-review`, `claude-tasks`, `jira`, `jenkins`. The old tests move with them.
 - [x] 3. Button app: new feed format. Test: focus 4.
 - [x] 4. Private repository with `clusters`, built on the library.
-- [ ] 5. Compare with the running version. Then `install.sh`, `uninstall.sh`, README, clean-clone test, search for private words.
+- [x] 5. Compare with the running version. Then `install.sh`, `uninstall.sh`, README, clean-clone test, search for private words.

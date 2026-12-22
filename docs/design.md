@@ -105,7 +105,7 @@ The owner's config keeps `/pr-review-walkthrough`, because that skill uses a com
 ## Installation
 
 `install.sh` checks the tools, builds, creates the app bundle, writes the two LaunchAgents and starts them.
-It uses neutral names (`dev-dashboard.server`, `dev-dashboard.app`). `uninstall.sh` removes the same things and keeps the config.
+It uses neutral names (`dev-dashboard.server`, `dev-dashboard.app`, and the bundle name `io.github.dev-dashboard`). `uninstall.sh` removes the same things and keeps the config.
 The private repository uses the same script and gives it another server program.
 Because the app name changes inside macOS, the owner must grant Accessibility and notifications one more time.
 
