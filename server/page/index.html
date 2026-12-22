@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Dev Dashboard</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f1115; --surface:#171a21; --elev:#1f232c; --fg:#dde1e8; --muted:#8a93a3;
+          --border:#2a2f3a; --accent:#6aa0ff; --ok:#3fb950; --bad:#f0554f; --wait:#d6a23a; --work:#b38cff; }
+  body { margin:0; padding:16px 20px 40px; font:13px/1.45 system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--fg); }
+  header { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:10px; }
+  h1 { font-size:22px; margin:0; }
+  .muted { color:var(--muted); font-size:12px; }
+  .bar { display:flex; gap:10px; align-items:center; margin-bottom:10px; }
+  input[type=text] { flex:1; padding:7px 10px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:inherit; font:inherit; }
+  details > summary { list-style:none; cursor:pointer; }
+  details > summary::-webkit-details-marker { display:none; }
+  .caret::before { content:"▸"; display:inline-block; width:14px; color:var(--muted); transition:transform .1s; }
+  details[open] > summary .caret::before { transform:rotate(90deg); }
+  details.sec { margin:14px 0; }
+  details.sec > summary { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--elev);
+                          border:1px solid var(--border); border-radius:8px; font-size:18px; font-weight:700; }
+  details.sec > summary:hover { border-color:var(--accent); }
+  .secbody { padding:8px 0 0 6px; }
+  .err { color:var(--bad); font-size:12px; margin:4px 0; }
+  details.topic { margin-bottom:8px; background:var(--surface); border:1px solid var(--border); border-radius:8px; }
+  details.topic.attn { border-left:4px solid var(--wait); }
+  details.topic.calm { border-left:4px solid var(--ok); }
+  details.topic > summary { display:flex; align-items:center; gap:10px; padding:10px 12px; flex-wrap:wrap; }
+  details.topic > summary:hover { background:#ffffff08; }
+  .tname { font-size:15px; font-weight:650; }
+  .sigs { display:flex; gap:5px; flex-wrap:wrap; margin-left:auto; align-items:center; }
+  .tbody { padding:0 12px 10px 36px; }
+  a.l { color:var(--fg); text-decoration:none; }
+  a.l:hover { color:var(--accent); text-decoration:underline; }
+  .about { color:var(--muted); margin:0 0 6px; }
+  .item { display:grid; grid-template-columns:44px 1fr; gap:2px 8px; padding:7px 0 3px; border-top:1px solid var(--border); }
+  .kind { font-size:10px; font-weight:700; color:var(--muted); letter-spacing:.05em; padding-top:2px; }
+  .chips { display:flex; gap:5px; flex-wrap:wrap; margin-top:4px; align-items:center; }
+  .b { font-size:11px; padding:1px 8px; border-radius:10px; border:1px solid currentColor; white-space:nowrap; text-decoration:none; }
+  .big { font-size:12px; padding:2px 10px; font-weight:600; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .wait { color:var(--wait); } .dim { color:var(--muted); } .work { color:var(--work); } .acc { color:var(--accent); }
+  .fill { background:currentColor; } .fill span { color:#111; }
+  .new { background:#d6a23a22; font-weight:600; }
+  a.th { font-size:11px; padding:1px 8px; border-radius:10px; text-decoration:none; color:var(--accent);
+         background:#6aa0ff1a; border:1px solid #6aa0ff55; white-space:nowrap; }
+  a.th::before { content:"Δ "; font-weight:700; }
+  .none { color:var(--muted); font-style:italic; font-size:12px; }
+  .empty { color:var(--muted); padding:6px 2px; }
+  table { border-collapse:collapse; width:100%; font-size:12px; margin-top:6px; }
+  td, th { text-align:left; padding:3px 8px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-weight:500; }
+  .term { margin:12px 0; border:1px solid var(--border); border-radius:8px; overflow:hidden; scroll-margin-top:8px; }
+  .termhead { display:flex; gap:8px; align-items:center; padding:6px 10px; }
+  .termhead button { margin-left:auto; background:none; cursor:pointer; font:inherit; font-size:12px; }
+  .term { height:75vh; min-height:160px; display:flex; flex-direction:column; resize:vertical; }  /* drag the bottom right corner */
+  .term iframe { display:block; width:100%; flex:1; min-height:0; margin-bottom:12px; border:0; background:#000; }
+  .group { margin:12px 2px 6px; font-weight:700; color:var(--muted, #8b949e); }
+  #tools { margin-left:auto; display:flex; gap:8px; }
+  button.b { background:none; cursor:pointer; font:inherit; font-size:12px; }
+  #picker { border:1px solid var(--border); border-radius:8px; background:var(--surface); padding:8px; margin:0 0 12px; }
+  #pq { width:100%; box-sizing:border-box; }
+  #plist { max-height:45vh; overflow:auto; margin-top:6px; }
+  #plist button { display:flex; gap:8px; align-items:baseline; width:100%; text-align:left; background:none; border:0; border-radius:6px; padding:6px 8px; color:inherit; font:inherit; cursor:pointer; }
+  #plist button.on, #plist button:hover { background:var(--elev); }
+  #plist button span:last-child { margin-left:auto; }
+</style></head><body>
+<header><h1>Dev Dashboard</h1><span class="muted" id="gen">loading…</span><span id="tools"></span></header>
+<div id="top"></div>
+<div class="bar"><input type="text" id="q" placeholder="Filter: thread, key, repo, title, person…"></div>
+<div id="notes"></div>
+<div id="terms"></div>
+<div id="out"></div>
+<script>
+"use strict";
+let D = null, last = "", version;
+const PLUGINS = [], ACTS = {};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// A link from outside data: only web and Delta addresses, never javascript:
+const safe = u => /^(https?|delta):/i.test(u ?? "") ? esc(u) : "#";
+// Fold state survives a re-render. Sections start open, cards start closed.
+const FOLD = new Set(JSON.parse(localStorage.getItem("fold") ?? "[]"));
+document.addEventListener("toggle", e => {
+  const id = e.target.dataset?.id; if (!id) return;
+  e.target.open === id.startsWith("sec:") ? FOLD.delete(id) : FOLD.add(id);
+  localStorage.setItem("fold", JSON.stringify([...FOLD]));
+}, true);
+const fold = (id, cls, summary, body, attrs = "") =>
+  `<details class="${cls}" data-id="${esc(id)}" ${attrs}${FOLD.has(id) !== id.startsWith("sec:") ? " open" : ""}><summary><span class="caret"></span>${summary}</summary>${body}</details>`;
+
+/** What a plugin's page.js can use. docs/plugins.md describes it. */
+const dash = {
+  $, esc,
+  plugin(id, hooks) { PLUGINS.push({ id, ...hooks }); },
+  /** Call one hook of every plugin and join the HTML. */
+  slot: (name, ...a) => PLUGINS.map(p => { try { return p[name]?.(...a) ?? ""; } catch (e) { console.error(p.id, name, e); return `<span class="b bad">${esc(p.id)}: page error</span>`; } }).join(""),
+  data: id => D?.plugins[id]?.data,
+  items: () => D?.items ?? [],
+  async post(plugin, action, body = {}) {
+    const r = await fetch(`do/${plugin}/${action}`, { method: "POST", headers: { "Content-Type": "application/json", "X-Dashboard": "1" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw j.error ?? r.status;
+    return j;
+  },
+  /** Name what a button does; dash.button makes the button. */
+  act(name, fn) { ACTS[name] = fn; },
+  button: (act, arg, label, tone = "acc", title = "") => `<button class="b big ${tone}" data-act="${esc(act)}" data-arg="${esc(arg)}" title="${esc(title)}">${esc(label)}</button>`,
+  /** Show a text on the button while fn runs. fn can return a new label. */
+  async busy(btn, text, fn) {
+    let label = btn.textContent; btn.textContent = text; btn.disabled = true;
+    try { label = await fn() ?? label; } catch (e) { alert(`${label}: ${e}`); }
+    btn.textContent = label; btn.disabled = false;
+  },
+  /** A terminal stays when the page draws again. url: an async function that gives the address from term::open. */
+  async terminal(key, title, sub, btn, url) {
+    const id = "term:" + key, open = $(id);
+    if (open) { open.scrollIntoView({ behavior: "smooth" }); open.querySelector("iframe").focus(); return; }
+    await dash.busy(btn, "opening…", async () => {
+      const src = await url(), el = document.createElement("div");
+      el.className = "term"; el.id = id;
+      el.innerHTML = `<div class="termhead"><b>${esc(title)}</b> <span class="muted">${esc(sub)}</span><button class="b big bad" title="Stop and close">✕ close</button></div><iframe src="${safe(src)}"></iframe>`;
+      el.querySelector("button").onclick = () => el.remove();
+      el.querySelector("iframe").onload = e => e.target.focus();
+      $("terms").append(el); el.scrollIntoView({ behavior: "smooth" });
+    });
+  },
+  ago(t) {
+    if (!t) return "";
+    const m = Math.max(0, Math.round((Date.now() - (typeof t === "number" ? t * 1000 : Date.parse(t))) / 6e4));
+    return m < 1 ? "now" : m < 60 ? m + "m" : m < 2880 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d";
+  },
+  /** Does the text pass the filter box? */
+  match: s => s.toLowerCase().includes($("q").value.trim().toLowerCase()),
+  /** tone: ok, bad, wait, work, acc or dim, and "big". */
+  badge: (tone, text, { href, title } = {}) => href ? `<a class="b ${tone}" href="${safe(href)}" target="_blank" title="${esc(title)}">${esc(text)}</a>` : `<span class="b ${tone}" title="${esc(title)}">${esc(text)}</span>`,
+  link: (url, html) => `<a class="l" href="${safe(url)}" target="_blank">${html}</a>`,
+  row: (kind, html) => `<div class="item"><span class="kind">${esc(kind)}</span><div>${html}</div></div>`,
+  card: (id, cls, summary, body, attrs) => fold(id, "topic " + cls, summary, `<div class="tbody">${body}</div>`, attrs),
+  section: (id, title, attn, total, body) => fold("sec:" + id, "sec", `${esc(title)} <span class="b dim">${total}</span>
+    ${attn ? `<span class="b big wait">⚠ ${attn} need${attn === 1 ? "s" : ""} attention</span>` : total ? '<span class="b big ok">✓ all clear</span>' : ""}`, `<div class="secbody">${body}</div>`),
+  reasons: l => l.map(x => dash.badge(`big ${x.tone}`, `${x.tone === "ok" ? "✓" : x.notify === false ? "💬" : "⚠"} ${x.text}`)).join(""),
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest?.("[data-act]"); if (!b) return;
+  e.preventDefault(); ACTS[b.dataset.act]?.(b.dataset.arg, b);  // preventDefault: do not fold the card
+});
+
+// The server decides what needs attention, so the page, the button's count and the notifications agree.
+function work() {
+  const shown = dash.items().filter(w => dash.match([w.name, w.about, w.search, ...w.keys].join(" ")));
+  const card = w => dash.card(w.id, w.attn.length ? "attn" : "", `<span class="tname"${w.thread ? ' title="Double-click to open in Delta"' : ""}>${w.thread ? "Δ " : ""}${esc(w.name)}</span>
+    <span class="sigs">${dash.reasons(w.attn)}${w.busy ? dash.badge("big work", "● agent working") : ""}${dash.slot("badges", w)}</span>`,
+    `${w.about ? `<div class="about">${esc(w.about)}</div>` : ""}${dash.slot("detail", w)}`, w.thread ? `data-thread="${esc(w.thread)}"` : "");
+  const need = shown.filter(w => w.attn.length), rest = shown.filter(w => !w.attn.length);
+  const group = (name, l) => l.length ? `<div class="group">${name} · ${l.length}</div>${l.map(card).join("")}` : "";
+  document.title = (need.length ? `(${need.length}) ` : "") + "Dev Dashboard";
+  return dash.section("work", "Work", need.length, shown.length, group("Needs you", need) + group("Nothing for you now", rest) || '<div class="empty">No work.</div>');
+}
+function render() {
+  if (!D) return;
+  $("notes").innerHTML = D.notices.map(n => `<div class="err">${esc(n)}</div>`).join("")
+    + Object.entries(D.plugins).filter(([, p]) => p.error).map(([k, p]) => `<div class="err"><b>${esc(k)}</b>: ${esc(p.error)}${p.data === null ? "" : " (this shows the last good data)"}</div>`).join("");
+  $("out").innerHTML = work() + dash.slot("section");
+}
+async function load() {
+  try {
+    const d = await (await fetch("data.json", { cache: "no-store" })).json();
+    // The server has a new page: load it, but never while a terminal is open.
+    version ??= d.page;
+    if (d.page !== version && !$("terms").children.length) return location.reload();
+    D = d;
+    $("gen").textContent = Object.entries(D.plugins).map(([k, p]) => `${k} ${p.at ? dash.ago(p.at) : "…"}`).join(" · ");
+    const key = JSON.stringify([D.items, D.notices, Object.values(D.plugins).map(p => [p.data, p.error])]);
+    if (key !== last) { last = key; render(); }  // nothing changed: do not disturb clicks and scroll
+  } catch (e) { $("gen").textContent = "server not reachable: " + e; }
+}
+$("q").value = localStorage.getItem("q") ?? "";
+$("q").addEventListener("input", () => { localStorage.setItem("q", $("q").value); render(); });
+</script>
+<!--plugins-->
+<script>
+load(); setInterval(() => { if (!document.hidden) load(); }, 5000);  // a hidden page scans nothing
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script></body></html>

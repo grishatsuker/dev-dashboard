@@ -1,0 +1,34 @@
+# Copy this file to ~/.config/dev-dashboard/config.toml. Each setting is optional, and each plugin has its own section.
+# Do not put passwords or tokens here. After a change: launchctl kickstart -k gui/$(id -u)/dev-dashboard.server
+
+[core]
+# The folders that hold your Git repositories, one or two levels deep.
+repo_folders = ["~/work", "~/code"]
+
+[github]
+# Review requests on older PRs do not show.
+review_days = 61
+# Reviewers that count as bots. Names that end in [bot] or -bot always count.
+bots = ["my-review-bot"]
+
+[pr-review]
+# The request that goes into the new thread. It can start with one of your own skills.
+prompt = "Review this pull request: {url}"
+
+# To turn a plugin off:
+# [claude-tasks]
+# enabled = false
+
+# Jira. First put an API token in the Keychain (it asks for the token):
+#   security add-generic-password -s dev-dashboard-jira -a you@example.com -w
+# [jira]
+# site = "https://example.atlassian.net"
+# email = "you@example.com"
+# keychain = "dev-dashboard-jira"
+
+# Jenkins. user and keychain are only for a server that needs a login.
+# [jenkins]
+# url = "https://jenkins.example.com"
+# job = "{repo}"
+# user = "you"
+# keychain = "dev-dashboard-jenkins"
