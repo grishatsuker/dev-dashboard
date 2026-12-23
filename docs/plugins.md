@@ -89,7 +89,7 @@ name = "dev-dashboard-server"
 path = "src/main.rs"
 
 [dependencies]
-dev-dashboard-server = { git = "https://github.com/OWNER/dev-dashboard" }
+dev-dashboard-server = { git = "https://github.com/grishatsuker/dev-dashboard" }
 ```
 
 ```rust

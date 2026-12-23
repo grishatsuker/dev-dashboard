@@ -14,7 +14,7 @@ Everything runs on your Mac. The server listens on 127.0.0.1 only.
 
 You need macOS, Delta, [Rust](https://rustup.rs), and [`gh`](https://cli.github.com) with a login.
 
-    git clone https://github.com/OWNER/dev-dashboard
+    git clone https://github.com/grishatsuker/dev-dashboard
     cd dev-dashboard
     ./install.sh
 
