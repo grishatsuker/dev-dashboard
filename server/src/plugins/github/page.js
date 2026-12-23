@@ -13,7 +13,8 @@ function ciLine() {
     return dash.button("ci-filter", state, `${sign} ${n} ${state}`, (n && !old ? tone : "dim") + (only === state ? " on" : ""), `Show only the work with ${state} CI on my PRs`);
   }).join("") + (old ? badge("wait", "old counts", { title: "GitHub did not answer: " + old }) : "") + (only ? `<span class="muted">Work shows only ${only} CI · click again to clear</span>` : "");
 }
-const behind = (p, big) => p.behind ? badge("wait" + (big ? " big" : ""), "Update branch ↗", { href: p.url, title: `Approved, but behind ${p.base}. Open the PR and click Update branch.` }) : "";
+const behind = (p, big) => p.behind ? badge("wait" + (big ? " big" : ""), "Update branch", { href: p.url, title: `Approved, but behind ${p.base}. Open the PR and click Update branch.` }) : "";
+const open = p => badge("big " + (p.state === "OPEN" ? "acc" : "dim"), `GitHub #${p.number}${p.state === "OPEN" ? "" : " " + p.state.toLowerCase()}`, { href: p.url, title: `${p.repo}: ${p.title}` });
 function badges(p) {
   const b = [p.state === "MERGED" ? badge("ok", "merged") : p.state === "CLOSED" ? badge("dim", "closed") : p.draft ? badge("dim", "draft") : badge("acc", "open"),
     dash.slot("prBadges", p, false)];
@@ -49,13 +50,13 @@ function section() {
     const threads = dash.items().filter(w => w.thread && w.data.github?.includes(p.url));
     return dash.card("r:" + p.url, "attn", `<span class="tname">${esc(p.repo)} #${p.number}</span>
       <span class="muted">${esc(p.title)} · by ${esc(p.author)}</span>
-      <span class="sigs">${dash.slot("prBadges", p, true)}${behind(p, true)}${badge("bad big", "⚠ review requested")}${dash.slot("prButtons", p)}</span>`,
+      <span class="sigs">${open(p)}${dash.slot("prBadges", p, true)}${behind(p, true)}${badge("bad big", "⚠ review requested")}${dash.slot("prButtons", p)}</span>`,
       `${row(p)}<div class="chips">${threads.map(w => `<a class="th" href="delta://thread/${esc(w.thread)}">${esc(w.name)}</a>`).join("") || '<span class="none">no Delta thread</span>'}</div>`);
   });
   return dash.section("review", "PRs that need my review", cards.length, cards.length, cards.join("") || '<div class="empty">No review requests.</div>');
 }
 dash.plugin("github", {
-  badges: item => dash.prs(item).length ? "" : badge("dim", "no PR"),
+  badges: item => dash.prs(item).map(open).join("") || badge("dim", "no PR"),
   detail: item => dash.prs(item).map(row).join(""),
   shows: item => !only || dash.prs(item).some(p => mine(p) && CI[p.ci] === only),
   section,

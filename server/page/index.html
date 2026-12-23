@@ -27,6 +27,7 @@
   .tname { font-size:15px; font-weight:650; }
   .sigs { display:flex; gap:5px; flex-wrap:wrap; margin-left:auto; align-items:center; }
   .tbody { padding:0 12px 10px 36px; }
+  a.b:hover { background:#ffffff18; }
   a.l { color:var(--fg); text-decoration:none; }
   a.l:hover { color:var(--accent); text-decoration:underline; }
   .about { color:var(--muted); margin:0 0 6px; }
@@ -131,8 +132,8 @@ const dash = {
   },
   /** Does the text pass the filter box? */
   match: s => s.toLowerCase().includes($("q").value.trim().toLowerCase()),
-  /** tone: ok, bad, wait, work, acc or dim, and "big". */
-  badge: (tone, text, { href, title } = {}) => href ? `<a class="b ${tone}" href="${safe(href)}" target="_blank" title="${esc(title)}">${esc(text)}</a>` : `<span class="b ${tone}" title="${esc(title)}">${esc(text)}</span>`,
+  /** tone: ok, bad, wait, work, acc or dim, and "big". With href it is a button that opens the address. */
+  badge: (tone, text, { href, title } = {}) => href ? `<a class="b ${tone}" href="${safe(href)}" target="_blank" title="${esc(title)}">${esc(text)} ↗</a>` : `<span class="b ${tone}" title="${esc(title)}">${esc(text)}</span>`,
   link: (url, html) => `<a class="l" href="${safe(url)}" target="_blank">${html}</a>`,
   row: (kind, html) => `<div class="item"><span class="kind">${esc(kind)}</span><div>${html}</div></div>`,
   card: (id, cls, summary, body, attrs) => fold(id, "topic " + cls, summary, `<div class="tbody">${body}</div>`, attrs),
