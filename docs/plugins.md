@@ -60,6 +60,7 @@ Rules:
 
 - In `action`, use an ID only after you find it in your own data. Return `UNKNOWN` if it is not there. Thus the page cannot send its own text to the command line.
 - Give a reason a key that changes only when something new happens. A new key with `notify: true` sends a notification.
+- `first: true` in a reason puts its card at the top of "Needs you". `link` makes the reason a link, and `title` is its tooltip.
 
 ## The page side
 
@@ -70,6 +71,7 @@ Rules:
 | `badges(item)` | badges on a Work card |
 | `detail(item)` | rows inside an open Work card |
 | `section()` | a section of its own, made with `dash.section` |
+| `shows(item)` | nothing: return false to hide a Work card (a filter) |
 | `prBadges(pr, big)`, `prButtons(pr)` | parts of a PR, from the `github` plugin |
 
 A plugin can offer its own hooks to others with `dash.slot(name, ...)`.

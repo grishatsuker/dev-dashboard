@@ -54,6 +54,7 @@
   .group { margin:12px 2px 6px; font-weight:700; color:var(--muted, #8b949e); }
   #tools { margin-left:auto; display:flex; gap:8px; }
   button.b { background:none; cursor:pointer; font:inherit; font-size:12px; }
+  button.b.on { background:#ffffff22; }
   #picker { border:1px solid var(--border); border-radius:8px; background:var(--surface); padding:8px; margin:0 0 12px; }
   #pq { width:100%; box-sizing:border-box; }
   #plist { max-height:45vh; overflow:auto; margin-top:6px; }
@@ -92,6 +93,8 @@ const dash = {
   /** Call one hook of every plugin and join the HTML. */
   slot: (name, ...a) => PLUGINS.map(p => { try { return p[name]?.(...a) ?? ""; } catch (e) { console.error(p.id, name, e); return `<span class="b bad">${esc(p.id)}: page error</span>`; } }).join(""),
   data: id => D?.plugins[id]?.data,
+  /** Why the last scan failed, or null. dash.data then has older data. */
+  error: id => D?.plugins[id]?.error,
   items: () => D?.items ?? [],
   async post(plugin, action, body = {}) {
     const r = await fetch(`do/${plugin}/${action}`, { method: "POST", headers: { "Content-Type": "application/json", "X-Dashboard": "1" }, body: JSON.stringify(body) });
@@ -135,7 +138,7 @@ const dash = {
   card: (id, cls, summary, body, attrs) => fold(id, "topic " + cls, summary, `<div class="tbody">${body}</div>`, attrs),
   section: (id, title, attn, total, body) => fold("sec:" + id, "sec", `${esc(title)} <span class="b dim">${total}</span>
     ${attn ? `<span class="b big wait">⚠ ${attn} need${attn === 1 ? "s" : ""} attention</span>` : total ? '<span class="b big ok">✓ all clear</span>' : ""}`, `<div class="secbody">${body}</div>`),
-  reasons: l => l.map(x => dash.badge(`big ${x.tone}`, `${x.tone === "ok" ? "✓" : x.notify === false ? "💬" : "⚠"} ${x.text}`)).join(""),
+  reasons: l => l.map(x => dash.badge(`big ${x.tone}`, `${x.tone === "ok" ? "✓" : x.notify === false && !x.link ? "💬" : "⚠"} ${x.text}`, { href: x.link, title: x.title })).join(""),
 };
 document.addEventListener("click", e => {
   const b = e.target.closest?.("[data-act]"); if (!b) return;
@@ -144,7 +147,7 @@ document.addEventListener("click", e => {
 
 // The server decides what needs attention, so the page, the button's count and the notifications agree.
 function work() {
-  const shown = dash.items().filter(w => dash.match([w.name, w.about, w.search, ...w.keys].join(" ")));
+  const shown = dash.items().filter(w => dash.match([w.name, w.about, w.search, ...w.keys].join(" ")) && PLUGINS.every(p => p.shows?.(w) ?? true));
   const card = w => dash.card(w.id, w.attn.length ? "attn" : "", `<span class="tname"${w.thread ? ' title="Double-click to open in Delta"' : ""}>${w.thread ? "Δ " : ""}${esc(w.name)}</span>
     <span class="sigs">${dash.reasons(w.attn)}${w.busy ? dash.badge("big work", "● agent working") : ""}${dash.slot("badges", w)}</span>`,
     `${w.about ? `<div class="about">${esc(w.about)}</div>` : ""}${dash.slot("detail", w)}`, w.thread ? `data-thread="${esc(w.thread)}"` : "");

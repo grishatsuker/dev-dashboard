@@ -4,6 +4,8 @@ A panel beside the Delta (by Zed) window that shows all your work in one place: 
 A button on Delta's edge shows how many things need you.
 
 - **Work:** each Delta thread with its PRs, CI and tickets. The ones that need you come first.
+- **CI on my PRs:** how many fail, run and pass. Click a count to see only that work.
+- **Update branch:** a badge on an approved PR that only waits for a branch update.
 - **PRs that need my review:** one click opens a Delta thread on the PR's code.
 - **New thread:** pick one of your repositories.
 - **Notifications:** a macOS notification when something new happens on a PR.

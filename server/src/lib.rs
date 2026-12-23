@@ -98,6 +98,12 @@ pub struct Reason {
     pub text: String,
     /// bad, wait or ok
     pub tone: &'static str,
+    /// A click on it opens this address.
+    pub link: Option<String>,
+    /// More text, shown when the pointer is on it.
+    pub title: String,
+    /// Put the item at the top of "Needs you".
+    pub first: bool,
     /// Send a macOS notification when it is new.
     pub notify: bool,
     /// The core sets this to the plugin's ID.

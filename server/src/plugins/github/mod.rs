@@ -15,7 +15,7 @@ const PR_FIELDS: &str = "id number title url state isDraft updatedAt headRefName
 mergeCommit { oid }
 repository { name nameWithOwner }
 author { login }
-reviewDecision mergeable
+reviewDecision mergeable mergeStateStatus
 commits(last: 1) { nodes { commit { committedDate statusCheckRollup { state
   contexts(first: 30) { nodes { ... on StatusContext { context state targetUrl } } } } } } }
 reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } ... on Team { name } } } }
@@ -69,9 +69,25 @@ fn is_bot(bots: &[String], a: &Value) -> bool {
     a.is_null() || st(a, "__typename") == "Bot" || re!(r"(?i)\[bot\]$|-bot$").is_match(st(a, "login")) || bots.iter().any(|b| b.eq_ignore_ascii_case(st(a, "login")))
 }
 
+/// The CI result of a PR. One failed check is enough, also while others run.
+fn ci(rollup: &Value) -> Value {
+    let failed = list(&rollup["contexts"]["nodes"]).iter().any(|c| ["FAILURE", "ERROR"].contains(&st(c, "state")));
+    if failed && ["PENDING", "EXPECTED"].contains(&st(rollup, "state")) { json!("FAILURE") } else { rollup["state"].clone() }
+}
+/// Only an old branch stops the merge: approved, no failing or running check, and GitHub says BEHIND.
+/// GitHub says that only where the base branch asks for up-to-date branches.
+fn behind(p: &Value, ci: &Value) -> bool {
+    let approved = match st(p, "reviewDecision") {
+        "" => list(&p["latestReviews"]["nodes"]).iter().any(|r| st(r, "state") == "APPROVED"), // the repository requires no review
+        d => d == "APPROVED",
+    };
+    st(p, "state") == "OPEN" && p["isDraft"] != json!(true) && approved && (ci.is_null() || ci == "SUCCESS") && st(p, "mergeStateStatus") == "BEHIND"
+}
+
 /// What a card needs to know about a PR: state, CI, threads, and news since my last move.
 fn pr_summary(p: &Value, me: &str, review: bool, bots: &[String]) -> Value {
     let commit = &p["commits"]["nodes"][0]["commit"];
+    let ci = ci(&commit["statusCheckRollup"]);
     let threads = list(&p["reviewThreads"]["nodes"]);
     let last = |t: &Value| t["comments"]["nodes"][0].clone();
     let unresolved: Vec<_> = threads.iter().filter(|t| t["isResolved"] != json!(true)).collect();
@@ -104,7 +120,7 @@ fn pr_summary(p: &Value, me: &str, review: bool, bots: &[String]) -> Value {
     json!({
         "repo": p["repository"]["name"], "full": p["repository"]["nameWithOwner"], "number": p["number"],
         "title": p["title"], "url": p["url"], "state": p["state"], "draft": p["isDraft"], "author": author,
-        "updated": p["updatedAt"], "ci": commit["statusCheckRollup"]["state"], "decision": p["reviewDecision"],
+        "updated": p["updatedAt"], "behind": behind(p, &ci), "ci": ci, "decision": p["reviewDecision"],
         "conflicts": p["mergeable"] == json!("CONFLICTING"),
         "threads": threads.len(), "open": open, "open_bot": unresolved.len() - open, "waiting": waiting,
         "news": ev.iter().take(3).map(|e| json!({"at": e.0, "who": e.1, "what": e.2})).collect::<Vec<_>>(),
@@ -115,6 +131,9 @@ fn pr_summary(p: &Value, me: &str, review: bool, bots: &[String]) -> Value {
     })
 }
 
+fn behind_title(p: &Value) -> String {
+    format!("Approved, but behind {}. Open the PR and click Update branch.", p["base"].as_str().unwrap_or("its base branch"))
+}
 /// What on a PR needs the user.
 fn attention(p: &Value, me: &str) -> Vec<Reason> {
     let mut a: Vec<Reason> = vec![];
@@ -139,6 +158,11 @@ fn attention(p: &Value, me: &str) -> Vec<Reason> {
     let open = p["open"].as_u64().unwrap_or(0);
     if open > 0 {
         add(&format!("open {open}"), format!("{open} unresolved comment{}", if open > 1 { "s" } else { "" }), "wait");
+    }
+    if p["behind"] == json!(true) && st(p, "author") == me {
+        let r = reason(p, "behind", "update branch".into(), "wait");
+        // GitHub can say UNKNOWN for one scan, so this reason comes and goes: do not notify each time.
+        a.push(Reason { link: Some(st(p, "url").into()), title: behind_title(p), first: true, notify: false, ..r });
     }
     if a.is_empty() && st(p, "author") == me && st(p, "decision") == "APPROVED" && p["draft"] != json!(true) && ["SUCCESS", ""].contains(&ci) {
         a.push(reason(p, "merge", "approved, ready to merge".into(), "ok"));
@@ -278,6 +302,49 @@ mod tests {
         assert!(w[..4].iter().all(|i| !i.attn.is_empty()));
         assert_eq!(w[4].id, "t:d");
         assert_eq!(w.iter().filter(|i| i.attn.iter().any(|a| !a.notify)).map(|i| i.id.as_str()).collect::<Vec<_>>(), ["t:c"], "Delta notifies about its agents");
+    }
+
+    #[test]
+    fn only_an_old_branch_stops_the_merge() {
+        let pr = |over: Value| {
+            let mut p = json!({"state": "OPEN", "isDraft": false, "reviewDecision": "APPROVED", "mergeStateStatus": "BEHIND"});
+            over.as_object().unwrap().iter().for_each(|(k, v)| p[k] = v.clone());
+            p
+        };
+        let ok = json!("SUCCESS");
+        assert!(behind(&pr(json!({})), &ok));
+        assert!(behind(&pr(json!({})), &Value::Null), "no checks at all");
+        assert!(behind(&pr(json!({"reviewDecision": null, "latestReviews": {"nodes": [{"state": "APPROVED"}]}})), &ok), "no required review");
+        for over in [json!({"state": "MERGED"}), json!({"isDraft": true}), json!({"reviewDecision": "REVIEW_REQUIRED"}), json!({"reviewDecision": "CHANGES_REQUESTED"}),
+            json!({"reviewDecision": null}), json!({"mergeStateStatus": "CLEAN"}), json!({"mergeStateStatus": "BLOCKED"}), json!({"mergeStateStatus": "UNKNOWN"}), json!({"mergeStateStatus": null})] {
+            assert!(!behind(&pr(over.clone()), &ok), "{over}");
+        }
+        for state in ["PENDING", "EXPECTED", "FAILURE", "ERROR"] {
+            assert!(!behind(&pr(json!({})), &json!(state)), "{state}");
+        }
+    }
+
+    #[test]
+    fn a_pr_behind_its_base_comes_first_and_is_not_ready_to_merge() {
+        let prs = json!({"me": "me", "all": [pr(1, json!({"ci": "FAILURE", "updated": "9"})), pr(2, json!({"decision": "APPROVED", "behind": true, "base": "main"})),
+            pr(3, json!({"author": "x", "behind": true, "keys": ["AB-3"]}))]});
+        let threads = json!([{"id": "a", "name": "AB-3 of x", "status": "streaming", "created": "9"}]);
+        let c = with_data(vec![Box::new(DeltaThreads), Box::new(Github::default())], json!({}), &[("delta-threads", threads), ("github", prs)]);
+        let w = c.items();
+        assert_eq!(w.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["p:u2", "p:u1", "t:a"]);
+        let r = &w[0].attn[0];
+        assert_eq!((w[0].attn.len(), r.text.as_str(), r.link.as_deref()), (1, "update branch", Some("u2")));
+        assert!(r.title.contains("behind main"));
+        assert!(w[2].attn.is_empty(), "only the author can be expected to update it");
+    }
+
+    #[test]
+    fn a_failed_check_wins_over_a_running_one() {
+        let r = |state: Value, checks: &[&str]| ci(&json!({"state": state, "contexts": {"nodes": checks.iter().map(|s| json!({"state": s})).collect::<Vec<_>>()}}));
+        assert_eq!(r(json!("PENDING"), &["PENDING", "FAILURE"]), "FAILURE");
+        assert_eq!(r(json!("PENDING"), &["PENDING", "SUCCESS"]), "PENDING");
+        assert_eq!(r(json!("SUCCESS"), &["SUCCESS"]), "SUCCESS");
+        assert_eq!(ci(&Value::Null), Value::Null);
     }
 
     #[test]

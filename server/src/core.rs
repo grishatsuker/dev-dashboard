@@ -140,7 +140,7 @@ impl Core {
         self.plugins.iter().zip(self.state().iter()).all(|(p, s)| p.every().is_none() || s.at > 0.0)
     }
 
-    /// Everything in progress. Items that need the user come first, then the busy ones, then the newest.
+    /// Everything in progress. Items that need the user come first (a reason can put its item on top), then the busy ones, then the newest.
     pub fn items(&self) -> Vec<Item> {
         let mut items = vec![];
         for (i, p) in self.plugins.iter().enumerate() {
@@ -152,7 +152,7 @@ impl Core {
             }
         }
         items.sort_by(|a, b| b.at.cmp(&a.at));
-        items.sort_by_key(|i| (i.attn.is_empty(), !i.busy));
+        items.sort_by_key(|i| (i.attn.is_empty(), !i.attn.iter().any(|r| r.first), !i.busy));
         items
     }
 
