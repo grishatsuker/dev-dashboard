@@ -7,6 +7,7 @@ pub mod github;
 pub mod jenkins;
 pub mod jira;
 pub mod new_thread;
+pub mod pr_commits;
 pub mod pr_review;
 
 pub fn all() -> Vec<Box<dyn Plugin>> {
@@ -17,6 +18,7 @@ pub fn all() -> Vec<Box<dyn Plugin>> {
         Box::new(claude_tasks::ClaudeTasks),
         Box::new(jira::Jira),
         Box::new(jenkins::Jenkins::default()),
+        Box::new(pr_commits::PrCommits),
         Box::new(pr_review::PrReview),
     ]
 }

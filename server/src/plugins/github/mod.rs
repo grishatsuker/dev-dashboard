@@ -11,12 +11,12 @@ pub struct Github {
     threads: Mutex<Threads>,
 }
 
-const PR_FIELDS: &str = "id number title url state isDraft updatedAt headRefName baseRefName
+const PR_FIELDS: &str = "id number title url state isDraft updatedAt headRefName headRefOid baseRefName
 mergeCommit { oid }
 repository { name nameWithOwner }
 author { login }
 reviewDecision mergeable mergeStateStatus
-commits(last: 1) { nodes { commit { committedDate statusCheckRollup { state
+commits(last: 1) { totalCount nodes { commit { committedDate statusCheckRollup { state
   contexts(first: 30) { nodes { ... on StatusContext { context state targetUrl } } } } } } }
 reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } ... on Team { name } } } }
 viewerLatestReview { state submittedAt }
@@ -125,6 +125,7 @@ fn pr_summary(p: &Value, me: &str, review: bool, bots: &[String]) -> Value {
         "threads": threads.len(), "open": open, "open_bot": unresolved.len() - open, "waiting": waiting,
         "news": ev.iter().take(3).map(|e| json!({"at": e.0, "who": e.1, "what": e.2})).collect::<Vec<_>>(),
         "keys": keys_in(&format!("{} {}", st(p, "title"), st(p, "headRefName"))),
+        "commits": p["commits"]["totalCount"], "head": p["headRefName"], "head_sha": p["headRefOid"],
         "review": review, "base": p["baseRefName"], "merge_sha": p["mergeCommit"]["oid"],
         // for the plugins of CI systems
         "checks": commit["statusCheckRollup"]["contexts"]["nodes"],

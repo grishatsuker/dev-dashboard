@@ -42,6 +42,7 @@ An update of the button app can make macOS ask for Accessibility again, because 
 | `delta-threads` | Your Delta threads | always |
 | `new-thread` | The New thread button | always |
 | `github` | PRs, review requests, comments, checks | always |
+| `pr-commits` | The number of commits in each PR. On your own PR it is a menu: ask an agent to squash the commits and push | always |
 | `pr-review` | The Review in Delta button | always |
 | `claude-tasks` | The stage of each gated workflow record in `~/.claude/task-records` | when that folder exists |
 | `jira` | Issue status | when you configure it |

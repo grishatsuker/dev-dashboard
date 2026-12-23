@@ -98,6 +98,16 @@ pub fn parse(s: &str) -> Res<Value> {
     serde_json::from_str(s).map_err(|e| format!("bad JSON: {e}"))
 }
 
+/// Put a text on the clipboard. The page cannot do that after it waited for the server.
+pub fn copy(text: &str) -> Res<()> {
+    let run = || {
+        let mut p = Command::new("pbcopy").env("LC_ALL", "en_US.UTF-8").stdin(Stdio::piped()).spawn()?;
+        p.stdin.take().unwrap().write_all(text.as_bytes())?; // the pipe closes here, so pbcopy ends
+        p.wait()
+    };
+    run().map_err(|e: std::io::Error| format!("pbcopy: {e}")).and_then(|s| if s.success() { Ok(()) } else { Err("pbcopy failed".into()) })
+}
+
 /// Run a command and return its stdout. An exit code or a timeout is an error with the command's own message.
 pub fn sh(argv: &[&str], timeout: u64) -> Res<String> {
     let mut c = Command::new(argv[0])

@@ -15,6 +15,32 @@ pub fn open_thread(id: &str) -> Res<()> {
     open(&format!("delta://thread/{id}"))
 }
 
+/// Make a thread on a PR's code with a request typed in. pr: from the github plugin. This does not open it.
+/// The request is not sent: Delta lets only a running agent start or message another one, so the user presses Enter.
+/// The answer has "confirm" when the user must agree first, else "thread" and "checkout".
+pub fn thread_on_pr(cx: &Cx, pr: &Value, title: &str, prompt: &str, confirmed: bool) -> Res<Value> {
+    let number = &pr["number"];
+    let key = remote_key(&format!("https://github.com/{}", st(pr, "full")));
+    let all = repos(cx);
+    let repo = all.iter().find(|r| key.is_some() && r["key"].as_str() == key.as_deref());
+    if let Some(r) = repo.filter(|r| r["repo"].is_null() && !confirmed) {
+        return Ok(json!({"confirm": format!("{} is new to Delta. Delta will import {}, and it can upload the repository's files to its servers.", st(r, "name"), st(r, "where"))}));
+    }
+    let field = |out: String, k: &str| parse(&out)?[k].as_str().map(String::from).ok_or_else(|| format!("Delta gave no {k}"));
+    let mut tree = None;
+    if let Some(r) = repo {
+        let head = format!("refs/dev-dashboard/pr-{number}"); // a named ref, so git does not delete the commit
+        sh(&["git", "-C", st(r, "path"), "fetch", "--quiet", "origin", &format!("+refs/pull/{number}/head:{head}")], 120)?;
+        tree = Some(field(sh(&[DELTA, "--json", "worktree", "create", st(r, "path"), &head], 120)?, "reference")?);
+    }
+    let made = sh(&[DELTA, "--json", "thread", "create", &format!("--title={}", cut(title, 120)), &format!("--prompt={prompt}")], 30)?;
+    let id = field(made, "thread_id")?;
+    if let Some(t) = &tree {
+        sh(&[DELTA, "worktree", "attach", t, "--thread", &id], 60)?;
+    }
+    Ok(json!({"thread": id, "checkout": tree.is_some()}))
+}
+
 /// github.com/owner/repo as owner/repo in lower case, the same for https, ssh and a .git ending.
 pub fn remote_key(url: &str) -> Option<String> {
     let k = re!(r"github\.com[:/]+([\w.-]+/[\w.-]+)").captures(url)?[1].to_lowercase();

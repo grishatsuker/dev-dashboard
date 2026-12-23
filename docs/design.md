@@ -83,6 +83,7 @@ so text from outside never becomes code.
 | `delta-threads` | Threads, open a thread in Delta | yes | public |
 | `new-thread` | The New thread button. Repository folders come from config | yes | public |
 | `github` | PRs, review requests, comments, checks | yes | public |
+| `pr-commits` | The number of commits, and the menu to squash them | yes | public |
 | `pr-review` | The Review in Delta button | yes | public |
 | `claude-tasks` | Stages from the `/task` records | yes, when records exist | public |
 | `jira` | Issue status | when configured | public |
